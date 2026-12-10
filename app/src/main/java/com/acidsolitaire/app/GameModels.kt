@@ -392,17 +392,45 @@ private fun Board.isUseful(source: Source, destination: Pile): Boolean {
     if (destination is Pile.Cell) return cellMoveHelps(from.index, source.row)
 
     val intoEmptyColumn = destination is Pile.Tableau && tableau[destination.index].isEmpty()
-    // Moving a whole column empties it, unless it only lands in another empty column.
-    if (source.row == 0) return !intoEmptyColumn
+    // Moving a whole column empties it, unless it only lands in another empty column. In Klondike an
+    // empty column takes only a king, so emptying one helps only when a king is waiting to fill it.
+    if (source.row == 0) {
+        if (intoEmptyColumn) return false
+        return kind != GameKind.KLONDIKE || kingCouldFillColumn(from.index)
+    }
 
     val card = cards[source.row]
     val above = cards[source.row - 1]
     if (!above.faceUp) return true // turning over a face-down card is always progress
-    if (linked(above, card)) return false // lifting a card off the card it builds on undoes work
+    // Lifting a card off the card it builds on undoes work, unless the freed card can then go up to
+    // a foundation (for example a twin of the same color and value is free to take the lifted cards).
+    if (linked(above, card)) return liftFreesFoundationCard(from.index, source.row)
     if (kind == GameKind.SPIDER && !intoEmptyColumn && destination is Pile.Tableau) {
         return tableau[destination.index].lastOrNull()?.suit == card.suit
     }
     return true
+}
+
+/** Is there a king that could move into a column emptied now: on the waste, in the stock, or buried in a column? */
+private fun Board.kingCouldFillColumn(emptied: Int): Boolean {
+    if (waste.any { it.rank == 13 } || stock.any { it.rank == 13 }) return true
+    for (c in tableau.indices) {
+        if (c == emptied) continue
+        // A king already at the base of a column gains nothing by moving.
+        for (r in 1 until tableau[c].size) {
+            if (tableau[c][r].rank == 13 && canSelect(Source(Pile.Tableau(c), r))) return true
+        }
+    }
+    return false
+}
+
+/** True when taking the cards from [row] down off their column leaves a card that can go to a foundation. */
+private fun Board.liftFreesFoundationCard(column: Int, row: Int): Boolean {
+    if (kind == GameKind.SPIDER || row <= 0) return false
+    val after = copy()
+    while (after.tableau[column].size > row) after.tableau[column].removeAt(after.tableau[column].lastIndex)
+    val exposed = Source(Pile.Tableau(column), row - 1)
+    return after.foundations.indices.any { after.canMove(exposed, Pile.Foundation(it)) }
 }
 
 /** A Freecell card parked in a cell only helps if the card it uncovers can then move on. */

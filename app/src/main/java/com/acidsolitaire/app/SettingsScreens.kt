@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.net.toUri
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -119,6 +120,9 @@ fun SectionHeader(text: String) {
         modifier = Modifier.padding(top = 20.dp, bottom = 6.dp),
     )
 }
+
+/** Where the privacy policy lives. Change the address here if it ever moves. */
+private const val PRIVACY_POLICY_URL = "https://sites.google.com/rob-squared.com/acidsolitaire"
 
 private enum class Route { Main, Backgrounds, Albums, CardBack }
 
@@ -197,6 +201,10 @@ private fun SettingsMain(game: GameStore, openBackgrounds: () -> Unit, openCardB
 
         SectionHeader("About")
         Text("Created in 2026 by Cody and Rob.")
+        val uriHandler = LocalUriHandler.current
+        TextButton(onClick = { uriHandler.openUri(PRIVACY_POLICY_URL) }, modifier = Modifier.padding(top = 4.dp)) {
+            Text("Privacy Policy")
+        }
     }
 }
 

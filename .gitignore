@@ -8,3 +8,6 @@
 /captures/
 .externalNativeBuild/
 .cxx/
+
+# Release bundles (upload these to Play, don't commit them)
+*.aab

@@ -54,6 +54,45 @@ class RulesTest {
     }
 
     @Test
+    fun liftingCardsOffATwinCountsWhenItFreesAFoundationCard() {
+        val board = emptyKlondike()
+        // The 7 of spades is next for its foundation but covered by the 6 of diamonds. The 7 of clubs
+        // (same color and value) is free to take the 6, which uncovers the 7 of spades.
+        val spades = Suit.entries.indexOf(Suit.SPADES)
+        board.foundations[spades] = MutableList(6) { up(it + 1, Suit.SPADES) }
+        board.tableau[0] = mutableListOf(up(7, Suit.SPADES), up(6, Suit.DIAMONDS))
+        board.tableau[1] = mutableListOf(up(7, Suit.CLUBS))
+        assertEquals(1, board.usefulMoves().size)
+        assertEquals(1, board.usefulMoveCount(1))
+    }
+
+    @Test
+    fun liftingCardsOffACardTheyBuildOnIsNotUsefulOtherwise() {
+        val board = emptyKlondike()
+        // Same layout, but the 7 of spades isn't next for a foundation, so the move changes nothing.
+        board.tableau[0] = mutableListOf(up(7, Suit.SPADES), up(6, Suit.DIAMONDS))
+        board.tableau[1] = mutableListOf(up(7, Suit.CLUBS))
+        assertEquals(0, board.usefulMoves().size)
+    }
+
+    @Test
+    fun emptyingAColumnOnlyCountsInKlondikeWhenAKingCanFillIt() {
+        val board = emptyKlondike()
+        // A column that starts with the 7 of hearts can move onto the black 8 of a king-to-8 column.
+        board.tableau[0] = mutableListOf(up(7, Suit.HEARTS), up(6, Suit.CLUBS))
+        board.tableau[1] = mutableListOf(
+            up(13, Suit.HEARTS), up(12, Suit.CLUBS), up(11, Suit.HEARTS), up(10, Suit.CLUBS), up(9, Suit.HEARTS), up(8, Suit.SPADES),
+        )
+        // Every king is already at the base of a column, so the empty column would stay empty.
+        assertEquals(0, board.usefulMoves().size)
+
+        // With a king buried in another column, the empty column has a use: moving the 7 down
+        // empties a column, and the king can then move into it (uncovering a card).
+        board.tableau[2] = mutableListOf(down(4, Suit.DIAMONDS), up(13, Suit.SPADES))
+        assertEquals(2, board.usefulMoves().size)
+    }
+
+    @Test
     fun noPlayableCardsMeansNoMoves() {
         val board = emptyKlondike()
         board.tableau[0] = mutableListOf(up(9, Suit.SPADES))
